@@ -1,0 +1,171 @@
+class AddAnimalImage extends StatefulWidget {
+  const AddAnimalImage({super.key});
+
+  @override
+  State<AddAnimalImage> createState() => _AddAnimalImageState();
+}
+
+class _AddAnimalImageState extends State<AddAnimalImage> {
+  ImageTypeModel? imageTypeModel;
+  @override
+  Widget build(BuildContext context) {
+    return CustomBoxFormField<ImageTypeModel>(
+      validator: (value) {
+        if (value == null || value.path.isEmpty) {
+          return "الرجاء إضافة صورة للحيوان";
+        }
+        return null;
+      },
+      builder: (validationState) {
+        return BlocConsumer<MyAnimalCubit, MyAnimalState>(
+          buildWhen: (prev, curr) => curr is ChangeImageTypeState,
+          listener: (context, state) {
+            if (state is ChangeImageTypeState) {
+              validationState.didChange(state.model);
+            }
+          },
+          builder: (context, state) {
+            if (state is ChangeImageTypeState) {
+              imageTypeModel = state.model;
+             
+            }
+            if (imageTypeModel?.path != null) {
+              if (imageTypeModel!.type == ImageType.file) {
+                return Column(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child:
+                          imageTypeModel!.type == ImageType.file
+                              ? Image.file(
+                                File(imageTypeModel!.path),
+                                width: double.infinity,
+                                height: 200,
+                                fit: BoxFit.cover,
+                              )
+                              : CustomCachedImage(
+                                imagePath: imageTypeModel!.path,
+                                width: double.infinity,
+                                height: 200,
+                                fit: BoxFit.cover,
+                              ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            var cubit = context.read<MyAnimalCubit>();
+                            showDialog(
+                              context: context,
+                              builder: (context) {
+                                return CustomMediaPicker(
+                                  pickImage: (value) {
+                                    if (value != null) {
+                                      context.pop();
+                                      cubit.changeImage(
+                                        ImageTypeModel(
+                                          type: ImageType.file,
+                                          path: value,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                            );
+                          },
+                          child: Row(
+                            children: [
+                              Text(
+                                "تغيير الصورة",
+                                style: CustomAppFontStyle.regular14.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              SvgPicture.asset(AppIcons.gallery),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            context.read<MyAnimalCubit>().changeImage(null);
+                          },
+                          child: Row(
+                            children: [
+                              Text(
+                                "حذف الصورة",
+                                style: CustomAppFontStyle.regular14.copyWith(
+                                  color: AppColors.red,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              SvgPicture.asset(AppIcons.delete),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }
+            }
+            return InkWell(
+              onTap: () {
+                var cubit = context.read<MyAnimalCubit>();
+                showDialog(
+                  context: context,
+                  builder: (context) {
+                    return CustomMediaPicker(
+                      pickImage: (value) {
+                        if (value != null) {
+                          context.pop();
+                          cubit.changeImage(
+                            ImageTypeModel(type: ImageType.file, path: value),
+                          );
+                        }
+                      },
+                    );
+                  },
+                );
+              },
+              child: DottedBorder(
+                options: RoundedRectDottedBorderOptions(
+                  dashPattern: [6, 3],
+                  radius: Radius.circular(12),
+                  strokeWidth: 1,
+                  color: AppColors.grayD9,
+                  padding: EdgeInsets.all(16),
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12.0),
+                    child: Column(
+                      spacing: 4,
+                      children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: AppColors.grayF5,
+                          child: SvgPicture.asset(AppIcons.addImage),
+                        ),
+                        Text(
+                          "قم برفع صورة واضحة لحيوانك",
+                          style: CustomAppFontStyle.regular14.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
